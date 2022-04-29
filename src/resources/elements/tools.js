@@ -8,14 +8,14 @@ export class ToolsCustomElement {
 
     constructor(eventAggregator, mySettingsService) {
         this._eventAggregator = eventAggregator;
-        this._mySettingsService = mySettingsService;
+        this._settingsService = mySettingsService;
     }
 
     attached() {
-        this.settings = this._mySettingsService.getSettings();
+        this.settings = this._settingsService.getSettings();
         this.isDrawing = this.settings?.draw.mode === 'draw';
         this.repetitionsYvisible = this.settings.visibility.repetitionsY;
-        this._eventAggregator.publish(this.settings.draw.mode);
+        this._eventAggregator.publish('restart');
     }
 
     detached() {
@@ -31,26 +31,36 @@ export class ToolsCustomElement {
         this.settings.draw.repetitions.forEach((value, index, repetitions) => {
             repetitions[index] = parseInt(value, 10);
         });
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
     }
 
-    repetitionsYvisibleChanged(newValue) {
-        this.settings.visibility['repetitionsY'] = newValue;
+    toggleVisibilityGridY() {
         this.setGrid();
     }
 
     draw() {
         this.isDrawing = true;
         this.settings.draw.mode = 'draw';
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('restart');
     }
 
     worm() {
         this.isDrawing = false;
         this.settings.draw.mode = 'worm';
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('restart');
+    }
+
+    resetSettings() {
+        this._eventAggregator.publish('resetSettings');
+        setTimeout(_ => {
+            this.settings = this._settingsService.getSettings();
+            this.isDrawing = this.settings?.draw.mode === 'draw';
+            setTimeout(_ => {
+                this._eventAggregator.publish('restart');
+            });
+        });
     }
 
     erase() {
@@ -65,27 +75,27 @@ export class ToolsCustomElement {
         if (!this.repetitionsYvisible) {
             this.settings.draw.repetitions[1] = this.settings.draw.repetitions[0];
         }
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('restart');
     }
 
     setRotation() {
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('restart');
     }
 
     setLineLength() {
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('restart');
     }
 
     setLineColor() {
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('lineColor', this.settings.draw.lineColor);
     }
 
     setLineWidth() {
-        this._mySettingsService.saveSettings(this.settings);
+        this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('lineWidth', this.settings.draw.lineWidth);
     }
 

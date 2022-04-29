@@ -7,8 +7,8 @@ export class MySettingsService {
     _defaultRotation = 30;
     _defaultRepetions = [3, 3];
     _defaultLineLength = 10;
-    _defaultLineWidth = this._isMobile ? 3 : 4
-    _settings = {};;
+    _defaultLineWidth = this._isMobile ? 3 : 4;
+    _settings = {};
 
     constructor() {
         this._loadSettings();
@@ -23,7 +23,7 @@ export class MySettingsService {
         return this._settings;
     }
 
-    _defaultSettings() {
+    _getDefaultSettings() {
         return {
             version: this._version,
             draw: {
@@ -32,7 +32,7 @@ export class MySettingsService {
                 lineWidth: this._defaultLineWidth,
                 lineLength: this._defaultLineLength,
                 rotation: this._defaultRotation,
-                repetitions: this._defaultRepetions,
+                repetitions: [...this._defaultRepetions],
             },
             visibility: {
                 tools: true,
@@ -44,12 +44,14 @@ export class MySettingsService {
         }
     }
 
+    resetSettings() {
+        this._settings = this._getDefaultSettings();
+        this.saveSettings(this._settings);
+    }
+
     _loadSettings() {
         const settings = JSON.parse(localStorage.getItem(this._settingsName));
-        if (!settings || settings.version !== this._version) {
-            this._settings = this._defaultSettings();
-            this.saveSettings(this._settings);
-        }
+        if (!settings || settings.version !== this._version) this.resetSettings()
         else this._settings = settings;
     }
 }
