@@ -46,8 +46,7 @@ export class DrawService extends AbstractDrawService {
             this._offsetGroups.forEach((offsetGroup, index) => {
                 currentPathName = ('path-' + event.timeStamp).replace('.', '').substring(0, 12);
                 newPath = makeNewPath(currentPathName + index);
-                newPath.position = event.point.add(this._flatGrid[index]);
-                newPath.add(new paper.Point(newPath.position));
+                newPath.add(this._toGridPoint(event.point, this._flatGrid[index]));
                 offsetGroup.addChild(newPath);
             });
         }
@@ -56,13 +55,7 @@ export class DrawService extends AbstractDrawService {
             if (penDown) {
                 this._offsetGroups.forEach((offsetGroup, index) => {
                     const currentPath = offsetGroup.children[currentPathName + index];
-                    const circular = offsetGroup.rotation > 0;
-                    let newPoint = new paper.Point(event.point);
-                    newPoint = newPoint.add(this._flatGrid[index]);
-                    currentPath.add(newPoint);
-                    if (circular) { // todo: fix rotated drawing
-                        currentPath.lastSegment.rotate(offsetGroup.rotation);
-                    }
+                    currentPath.add(this._toGridPoint(event.point, this._flatGrid[index]));
                 });
             } else {
                 // show selection hovered path
@@ -91,6 +84,14 @@ export class DrawService extends AbstractDrawService {
                 currentPath.simplify();
             })
         }
+    }
+
+    // rotate point around the center of the canvas and move it to its place in the grid
+    _toGridPoint(point, offset) {
+        const center = new paper.Point(paper.view.size.width, paper.view.size.height).divide(2);
+        const rotated = point.subtract(center).rotate(offset.rotation || 0);
+        // same origin as the worms: offset + distance is the center of this copy
+        return rotated.add(offset).add(offset.distance || 0);
     }
 
     setGrid(settings) {
