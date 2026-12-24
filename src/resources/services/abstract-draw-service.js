@@ -68,7 +68,6 @@ export class AbstractDrawService {
         const circularGrid = rotation > 0;
         const endY = Math.round(extraRepetitions.y / 2);
         const startY = -endY;
-        console.log(startY, endY);
         for (let y = startY; y <= endY; y++) {
             const offsets = circularGrid ? getRotations(y) : getXoffsets(y);
             yOffsets.push(offsets);

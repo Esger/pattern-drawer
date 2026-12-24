@@ -32,7 +32,8 @@
             <input type="checkbox"
                 name="linkRepetitions"
                 class="repetitions__link"
-                checked.bind="repetitionsYvisible">
+                input.delegate="toggleVisibilityGridY()"
+                checked.bind="settings.visibility.repetitionsY">
             <input type="range"
                 class="repetitions__x"
                 min="1"
@@ -42,7 +43,7 @@
                 input.delegate="setGrid()"
                 value.bind="settings.draw.repetitions[0]">
             <input type="range"
-                class="repetitions__y ${repetitionsYvisible ? '' : 'hidden'}"
+                class="repetitions__y ${settings.visibility.repetitionsY ? '' : 'hidden'}"
                 min="1"
                 max="11"
                 step="2"
@@ -92,6 +93,10 @@
                     input.delegate="setLineColor()"
                     value.bind="settings.draw.lineColor">
                 </button>
+        <button type="button"
+                class="tools__button material-icons md-36"
+                title="Reset settings"
+                click.delegate="resetSettings()">reset_tv</button>
         <button if.bind="isDrawing"
                 type="button"
                 class="tools__button material-icons md-36"

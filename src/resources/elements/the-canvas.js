@@ -10,7 +10,7 @@ export class TheCanvas {
 
     constructor(eventAggregator, wormService, drawService, mySettingsService) {
         this._eventAggregator = eventAggregator;
-        this._mySettingsService = mySettingsService;
+        this._settingsService = mySettingsService;
         this._wormService = wormService;
         this._drawService = drawService;
         paper.install(window);
@@ -43,20 +43,29 @@ export class TheCanvas {
         this._lineWidthSubscription = this._eventAggregator.subscribe('lineWidth', width => {
             this._getSettings();
         });
+        this._resetSettingsSubscription = this._eventAggregator.subscribe('resetSettings', _ => {
+            this._settingsService.resetSettings();
+        });
     }
 
     detached() {
         this._restartSubscription.dispose();
         this._lineColorSubscription.dispose();
         this._lineWidthSubscription.dispose();
+        this._resetSettingsSubscription.dispose();
     }
 
     _getSettings() {
-        this._settings = this._mySettingsService.getSettings();
+        this._settings = this._settingsService.getSettings();
     }
 
     _initCanvas() {
         const canvas = document.getElementById('patternCanvas');
         paper.setup(canvas);
+        // keep the page around an iframe from scrolling along
+        // on document, because the title and tools cover part of the canvas; sliders keep working
+        document.addEventListener('touchmove', event => {
+            if (!event.target.closest('input[type="range"]')) event.preventDefault();
+        }, { passive: false });
     }
 }
