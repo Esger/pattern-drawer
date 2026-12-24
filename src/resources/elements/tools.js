@@ -5,6 +5,7 @@ import { MySettingsService } from 'services/my-settings-service';
 export class ToolsCustomElement {
 
     @observable repetitionsYvisible;
+    _submenus = ['rotation', 'repetitions', 'lineLength', 'lineWidth'];
 
     constructor(eventAggregator, mySettingsService) {
         this._eventAggregator = eventAggregator;
@@ -13,6 +14,8 @@ export class ToolsCustomElement {
 
     attached() {
         this.settings = this._settingsService.getSettings();
+        // saved settings may contain more than one open submenu
+        this._closeSubmenus(this._submenus.find(submenu => this.settings.visibility[submenu]));
         this.isDrawing = this.settings?.draw.mode === 'draw';
         this.repetitionsYvisible = this.settings.visibility.repetitionsY;
         this._eventAggregator.publish('restart');
@@ -26,7 +29,14 @@ export class ToolsCustomElement {
         this._repetitionsSubscription.dispose();
     }
 
+    _closeSubmenus(except) {
+        this._submenus.forEach(submenu => {
+            if (submenu !== except) this.settings.visibility[submenu] = false;
+        });
+    }
+
     toggleVisibility(item) {
+        if (this._submenus.includes(item)) this._closeSubmenus(item);
         this.settings.visibility[item] = !this.settings.visibility[item];
         this.settings.draw.repetitions.forEach((value, index, repetitions) => {
             repetitions[index] = parseInt(value, 10);

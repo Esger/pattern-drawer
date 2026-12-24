@@ -2,17 +2,35 @@ tools {
     position      : absolute;
     right         : 0;
     top           : 0;
+    height        : 100%;
     display       : flex;
     flex-direction: column;
+    align-items   : flex-end;
     z-index       : 1;
+    pointer-events: none; // keep the canvas reachable between the buttons
+
+    button,
+    input {
+        pointer-events: auto;
+    }
 }
 
+// fills columns from top to bottom, extra columns are added on the left
 .tools {
-    position      : relative;
+    position             : relative;
+    height               : calc(~'100% - 3.5rem'); // minus toggle button
+    margin-right         : 1rem;
+    display              : grid;
+    grid-auto-flow       : column;
+    grid-template-rows   : repeat(auto-fill, 2.5rem);
+    direction            : rtl;
+    opacity              : 1;
+    transition           : opacity 250ms ease;
+}
+
+.tools__item {
     display       : flex;
     flex-direction: column;
-    opacity       : 1;
-    transition    : opacity 250ms ease;
 }
 
 .hidden {
@@ -38,6 +56,7 @@ tools {
 
     .tools & {
         padding: 0.5rem 1rem;
+        margin : 0;
     }
 
     &.tools__button--duplicateHorizontal div {
@@ -50,6 +69,14 @@ tools {
 
     &.tools__button--90deg {
         transform: rotate(90deg);
+    }
+
+    &.tools__button--active {
+        color: green;
+
+        @media (prefers-color-scheme: dark) {
+            color: limegreen;
+        }
     }
 
     &.tools__button--hidden {
@@ -65,13 +92,15 @@ tools {
     text-align: center;
 }
 
+// left of all columns, or on top of them if there is no room
 .submenu {
-    position  : relative;
-    right     : calc(~'100% + 1rem');
-    top       : .8rem;
+    position  : absolute;
+    right     : ~'min(100% + 1rem, 100vw - 11rem)';
+    margin-top: .8rem;
+    direction : ltr;
     opacity   : 1;
     transition: opacity 250ms ease;
-    left      : auto;
+    z-index   : 1;
 
     input {
         position        : absolute;
@@ -87,6 +116,7 @@ tools {
     right : -1rem;
 }
 
+.rotation,
 .repetitions__x,
 .lineWidth,
 .lineLength {
@@ -99,6 +129,14 @@ tools {
     transform-origin: top right;
     top             : 2rem;
     right           : 0;
+
+    // no room below: open upwards
+    @media (max-height: 20rem) {
+        transform-origin: top left;
+        top             : -.5rem;
+        right           : auto;
+        left            : 0;
+    }
 }
 
 .colorInput {
