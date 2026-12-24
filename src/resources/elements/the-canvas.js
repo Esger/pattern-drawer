@@ -62,5 +62,10 @@ export class TheCanvas {
     _initCanvas() {
         const canvas = document.getElementById('patternCanvas');
         paper.setup(canvas);
+        // keep the page around an iframe from scrolling along
+        // on document, because the title and tools cover part of the canvas; sliders keep working
+        document.addEventListener('touchmove', event => {
+            if (!event.target.closest('input[type="range"]')) event.preventDefault();
+        }, { passive: false });
     }
 }
