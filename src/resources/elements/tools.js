@@ -1,19 +1,24 @@
-import { inject } from 'aurelia-framework';
+import { inject, observable } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { MySettingsService } from 'services/my-settings-service';
 @inject(EventAggregator, MySettingsService)
 export class ToolsCustomElement {
 
+    @observable repetitionsYvisible;
+    _submenus = ['rotation', 'repetitions', 'lineLength', 'lineWidth'];
+
     constructor(eventAggregator, mySettingsService) {
         this._eventAggregator = eventAggregator;
-        this._mySettingsService = mySettingsService;
+        this._settingsService = mySettingsService;
     }
 
     attached() {
-        this.mySettings = this._mySettingsService.loadSettings();
-        this._drawSubscription = this._eventAggregator.subscribe('draw', () => this.step = 2);
-        this._wormSubscription = this._eventAggregator.subscribe('worm', () => this.step = 1);
-        this.isDrawing = this.mySettings?.draw.mode === 'draw' || false;
+        this.settings = this._settingsService.getSettings();
+        // saved settings may contain more than one open submenu
+        this._closeSubmenus(this._submenus.find(submenu => this.settings.visibility[submenu]));
+        this.isDrawing = this.settings?.draw.mode === 'draw';
+        this.repetitionsYvisible = this.settings.visibility.repetitionsY;
+        this._eventAggregator.publish('restart');
     }
 
     detached() {
@@ -24,23 +29,48 @@ export class ToolsCustomElement {
         this._repetitionsSubscription.dispose();
     }
 
+    _closeSubmenus(except) {
+        this._submenus.forEach(submenu => {
+            if (submenu !== except) this.settings.visibility[submenu] = false;
+        });
+    }
+
     toggleVisibility(item) {
-        this.mySettings.visibility[item] = !this.mySettings.visibility[item];
-        this.mySettings.draw.repetitions.forEach((value, index, repetitions) => {
+        if (this._submenus.includes(item)) this._closeSubmenus(item);
+        this.settings.visibility[item] = !this.settings.visibility[item];
+        this.settings.draw.repetitions.forEach((value, index, repetitions) => {
             repetitions[index] = parseInt(value, 10);
         });
-        this.mySettings.draw.mode = this.isDrawing ? 'draw' : 'worm';
-        this._mySettingsService.saveSettings(this.mySettings);
+        this._settingsService.saveSettings(this.settings);
+    }
+
+    toggleVisibilityGridY() {
+        this.setGrid();
     }
 
     draw() {
         this.isDrawing = true;
-        this._eventAggregator.publish('draw');
+        this.settings.draw.mode = 'draw';
+        this._settingsService.saveSettings(this.settings);
+        this._eventAggregator.publish('restart');
     }
 
     worm() {
         this.isDrawing = false;
-        this._eventAggregator.publish('worm');
+        this.settings.draw.mode = 'worm';
+        this._settingsService.saveSettings(this.settings);
+        this._eventAggregator.publish('restart');
+    }
+
+    resetSettings() {
+        this._eventAggregator.publish('resetSettings');
+        setTimeout(_ => {
+            this.settings = this._settingsService.getSettings();
+            this.isDrawing = this.settings?.draw.mode === 'draw';
+            setTimeout(_ => {
+                this._eventAggregator.publish('restart');
+            });
+        });
     }
 
     erase() {
@@ -51,24 +81,32 @@ export class ToolsCustomElement {
         this._eventAggregator.publish('undo');
     }
 
-    setrepetitions() {
-        const repetitions = [
-            parseInt(this.mySettings.draw.repetitions[0], 10),
-            parseInt(this.mySettings.visibility.repetitionsY ? this.mySettings.draw.repetitions[1] : this.mySettings.draw.repetitions[0], 10)
-        ];
-        this._eventAggregator.publish('repetitions', repetitions);
+    setGrid() {
+        if (!this.repetitionsYvisible) {
+            this.settings.draw.repetitions[1] = this.settings.draw.repetitions[0];
+        }
+        this._settingsService.saveSettings(this.settings);
+        this._eventAggregator.publish('restart');
     }
 
-    setLineColor() {
-        this._eventAggregator.publish('lineColor', this.mySettings.draw.lineColor);
-    }
-
-    setLineWidth() {
-        this._eventAggregator.publish('lineWidth', this.mySettings.draw.lineWidth);
+    setRotation() {
+        this._settingsService.saveSettings(this.settings);
+        this._eventAggregator.publish('restart');
     }
 
     setLineLength() {
-        this._eventAggregator.publish('lineLength', this.mySettings.draw.lineLength);
+        this._settingsService.saveSettings(this.settings);
+        this._eventAggregator.publish('restart');
+    }
+
+    setLineColor() {
+        this._settingsService.saveSettings(this.settings);
+        this._eventAggregator.publish('lineColor', this.settings.draw.lineColor);
+    }
+
+    setLineWidth() {
+        this._settingsService.saveSettings(this.settings);
+        this._eventAggregator.publish('lineWidth', this.settings.draw.lineWidth);
     }
 
 }
