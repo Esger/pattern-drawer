@@ -2,7 +2,6 @@ tools {
     position      : absolute;
     right         : 0;
     top           : 0;
-    height        : 100%;
     display       : flex;
     flex-direction: column;
     align-items   : flex-end;
@@ -18,10 +17,13 @@ tools {
 // fills columns from top to bottom, extra columns are added on the left
 .tools {
     position             : relative;
-    height               : calc(~'100% - 3.5rem'); // minus toggle button
+    // viewport units, because with percentages the width isn't updated after resizing
+    height               : calc(~'100dvh - 3.5rem'); // minus toggle button
     margin-right         : 1rem;
     display              : grid;
     grid-auto-flow       : column;
+    grid-auto-columns    : 3.5rem;
+    justify-content      : start;
     grid-template-rows   : repeat(auto-fill, 2.5rem);
     direction            : rtl;
     opacity              : 1;
