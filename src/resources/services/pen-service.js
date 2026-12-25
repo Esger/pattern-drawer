@@ -5,7 +5,6 @@ import { EventAggregator } from 'aurelia-event-aggregator';
 export class PenService extends AbstractDrawService {
     _penTool;
     _penSettings = {};
-    _flatGrid = [];
     _shapes = []; // { paths: one per copy, grid, center }; each shape keeps the grid it was drawn with
     _current; // { shape, copy }; copy is the index of the path under the cursor
     _previews = [];
@@ -45,11 +44,6 @@ export class PenService extends AbstractDrawService {
         this._penTool.onKeyDown = event => {
             if (this._current && ['escape', 'enter'].includes(event.key)) this.finish();
         };
-    }
-
-    setGrid(settings) {
-        super.setGrid(settings);
-        this._flatGrid = this._grid.flat(1);
     }
 
     // stop adding points to the current shape
@@ -155,10 +149,11 @@ export class PenService extends AbstractDrawService {
     }
 
     _startShape(point) {
+        this._updateGridAfterResize();
         const shape = {
             paths: this._flatGrid.map(_ => this._makePath()),
             grid: this._flatGrid,
-            center: this._center()
+            center: this._gridCenter
         };
         // the copy that is neither moved nor rotated
         const copy = shape.grid.findIndex(offset => this._toGridPoint(point, offset, shape.center).isClose(point, .01));

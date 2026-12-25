@@ -41,6 +41,7 @@ export class DrawService extends AbstractDrawService {
         let penDown = false;
 
         this._drawTool.onMouseDown = (event) => {
+            this._updateGridAfterResize();
             penDown = !penDown;
             this._offsetGroups.forEach(offsetgroup => {
                 const hitResult = offsetgroup.hitTest(event.point, {
@@ -94,7 +95,6 @@ export class DrawService extends AbstractDrawService {
     setGrid(settings) {
         super.setGrid(settings);
         this._offsetGroups = [];
-        this._flatGrid = this._grid.flat(1);
         this._flatGrid.forEach(offset => {
             const pathGroup = new paper.Group();
             this._offsetGroups.push(pathGroup);

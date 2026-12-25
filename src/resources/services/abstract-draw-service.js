@@ -24,19 +24,30 @@ export class AbstractDrawService {
     }
 
     // rotate point around the center of the canvas and move it to its place in the grid
-    _toGridPoint(point, offset, center = this._center()) {
+    _toGridPoint(point, offset, center = this._gridCenter) {
         const rotated = point.subtract(center).rotate(offset.rotation || 0);
         // same origin as the worms: offset + distance is the center of this copy
         return rotated.add(offset).add(offset.distance || 0);
     }
 
     // the reverse of _toGridPoint
-    _fromGridPoint(point, offset, center = this._center()) {
+    _fromGridPoint(point, offset, center = this._gridCenter) {
         const moved = point.subtract(offset).subtract(offset.distance || 0);
         return moved.rotate(-(offset.rotation || 0)).add(center);
     }
 
     setGrid(settings) {
+        this._buildGrid(settings);
+    }
+
+    // the grid depends on the size of the canvas
+    _updateGridAfterResize() {
+        if (!this._center().equals(this._gridCenter)) this._buildGrid(this._gridSettings);
+    }
+
+    _buildGrid(settings) {
+        this._gridSettings = settings;
+        this._gridCenter = this._center();
         const rotation = parseInt(settings.rotation, 10);
         // two extra repetitions for 0 and max
         const extraRepetitions = new paper.Point(settings.repetitions).add(1); // minimal 2 x 2 grid
@@ -91,5 +102,6 @@ export class AbstractDrawService {
         }
 
         this._grid = yOffsets;
+        this._flatGrid = this._grid.flat(1);
     }
 }
