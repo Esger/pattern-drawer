@@ -9,7 +9,8 @@ export class ToolsCustomElement {
     _modes = [
         { name: 'worm', title: 'Worm', icon: 'all_inclusive' },
         { name: 'draw', title: 'Draw', icon: 'draw' },
-        { name: 'pen', title: 'Pen', icon: 'polyline' }
+        { name: 'pen', title: 'Pen', icon: 'polyline' },
+        { name: 'select', title: 'Select', icon: 'near_me' }
     ];
 
     constructor(eventAggregator, mySettingsService) {
@@ -22,12 +23,16 @@ export class ToolsCustomElement {
         this.settings.visibility.mode = false;
         // saved settings may contain more than one open submenu
         this._closeSubmenus(this._submenus.find(submenu => this.settings.visibility[submenu]));
+        // the canvas is empty now, so there is nothing to select
+        if (this.settings.draw.mode === 'select') this.settings.draw.mode = this._getLastDrawMode();
+        this._selectionDoneSubscription = this._eventAggregator.subscribe('selectionDone', _ => this.setMode(this._getLastDrawMode()));
         this._updateMode();
         this.repetitionsYvisible = this.settings.visibility.repetitionsY;
         this._eventAggregator.publish('restart');
     }
 
     detached() {
+        this._selectionDoneSubscription.dispose();
         this._drawSubscription.dispose();
         this._wormSubscription.dispose();
         this._lineColorSubscription.dispose();
@@ -61,7 +66,13 @@ export class ToolsCustomElement {
         this.isDrawing = this.activeMode.name !== 'worm';
     }
 
+    // where to go after selecting
+    _getLastDrawMode() {
+        return this.settings.draw.lastDrawMode || 'draw';
+    }
+
     setMode(name) {
+        if (['draw', 'pen'].includes(this.settings.draw.mode)) this.settings.draw.lastDrawMode = this.settings.draw.mode;
         this.settings.draw.mode = name;
         this.settings.visibility.mode = false;
         this._updateMode();

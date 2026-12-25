@@ -10,12 +10,12 @@
             <div class="modes ${settings.visibility.mode ? '' : 'hidden'}">
                 <button repeat.for="mode of otherModes"
                         type="button"
-                        class="tools__button material-icons md-36"
+                        class="tools__button tools__button--${mode.name} material-icons md-36"
                         title="${mode.title}"
                         click.delegate="setMode(mode.name)">${mode.icon}</button>
             </div>
             <button type="button"
-                    class="tools__button material-icons md-36"
+                    class="tools__button tools__button--${activeMode.name} material-icons md-36"
                     title="${activeMode.title}"
                     click.delegate="toggleVisibility('mode')">${activeMode.icon}</button>
         </div>

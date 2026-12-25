@@ -1,12 +1,13 @@
 import { inject } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { AbstractDrawService } from 'services/abstract-draw-service'
-@inject(EventAggregator)
+import { ShapeService } from 'services/shape-service';
+@inject(EventAggregator, ShapeService)
 export class WormService extends AbstractDrawService {
     _wormTool;
 
-    constructor(eventAggregator) {
-        super(eventAggregator);
+    constructor(eventAggregator, shapeService) {
+        super(eventAggregator, shapeService);
         this._lineColorSubscription = this._eventAggregator.subscribe('lineColor', color => {
             this._paths.forEach(path => path.strokeColor = color);
         });
@@ -72,6 +73,12 @@ export class WormService extends AbstractDrawService {
                 path.smooth({ type: 'continuous' });
             });
         }
+    }
+
+    // the other modes start without worms
+    stop() {
+        this._paths.forEach(path => path.remove());
+        this._paths = [];
     }
 
     setGrid(settings) {
