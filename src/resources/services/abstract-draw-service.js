@@ -1,17 +1,19 @@
 import { inject } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
-@inject(EventAggregator)
+import { ShapeService } from 'services/shape-service';
+@inject(EventAggregator, ShapeService)
 export class AbstractDrawService {
     _paths = [];
     _grid = [];
 
-    constructor(eventAggregator) {
+    constructor(eventAggregator, shapeService) {
         this._eventAggregator = eventAggregator;
+        this._shapeService = shapeService;
         this._isMobile = sessionStorage.getItem('isMobile') == 'true';
     }
 
     _erase() {
-        paper.project.activeLayer.removeChildren();
+        this._shapeService.clear();
         this._paths = [];
     }
 
@@ -19,7 +21,35 @@ export class AbstractDrawService {
         return deg * (Math.PI / 180);
     }
 
+    _center() {
+        return new paper.Point(paper.view.size.width, paper.view.size.height).divide(2);
+    }
+
+    // rotate point around the center of the canvas and move it to its place in the grid
+    _toGridPoint(point, offset, center = this._gridCenter) {
+        const rotated = point.subtract(center).rotate(offset.rotation || 0);
+        // same origin as the worms: offset + distance is the center of this copy
+        return rotated.add(offset).add(offset.distance || 0);
+    }
+
+    // the reverse of _toGridPoint
+    _fromGridPoint(point, offset, center = this._gridCenter) {
+        const moved = point.subtract(offset).subtract(offset.distance || 0);
+        return moved.rotate(-(offset.rotation || 0)).add(center);
+    }
+
     setGrid(settings) {
+        this._buildGrid(settings);
+    }
+
+    // the grid depends on the size of the canvas
+    _updateGridAfterResize() {
+        if (!this._center().equals(this._gridCenter)) this._buildGrid(this._gridSettings);
+    }
+
+    _buildGrid(settings) {
+        this._gridSettings = settings;
+        this._gridCenter = this._center();
         const rotation = parseInt(settings.rotation, 10);
         // two extra repetitions for 0 and max
         const extraRepetitions = new paper.Point(settings.repetitions).add(1); // minimal 2 x 2 grid
@@ -74,5 +104,6 @@ export class AbstractDrawService {
         }
 
         this._grid = yOffsets;
+        this._flatGrid = this._grid.flat(1);
     }
 }
