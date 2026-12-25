@@ -5,7 +5,13 @@ import { MySettingsService } from 'services/my-settings-service';
 export class ToolsCustomElement {
 
     @observable repetitionsYvisible;
-    _submenus = ['rotation', 'repetitions', 'lineLength', 'lineWidth'];
+    _submenus = ['mode', 'rotation', 'repetitions', 'lineLength', 'lineWidth'];
+    _modes = [
+        { name: 'worm', title: 'Worm', icon: 'all_inclusive' },
+        { name: 'draw', title: 'Draw', icon: 'draw' },
+        { name: 'pen', title: 'Pen', icon: 'polyline' },
+        { name: 'select', title: 'Select', icon: 'near_me' }
+    ];
 
     constructor(eventAggregator, mySettingsService) {
         this._eventAggregator = eventAggregator;
@@ -14,14 +20,19 @@ export class ToolsCustomElement {
 
     attached() {
         this.settings = this._settingsService.getSettings();
+        this.settings.visibility.mode = false;
         // saved settings may contain more than one open submenu
         this._closeSubmenus(this._submenus.find(submenu => this.settings.visibility[submenu]));
-        this.isDrawing = this.settings?.draw.mode === 'draw';
+        // the canvas is empty now, so there is nothing to select
+        if (this.settings.draw.mode === 'select') this.settings.draw.mode = this._getLastDrawMode();
+        this._selectionDoneSubscription = this._eventAggregator.subscribe('selectionDone', _ => this.setMode(this._getLastDrawMode()));
+        this._updateMode();
         this.repetitionsYvisible = this.settings.visibility.repetitionsY;
         this._eventAggregator.publish('restart');
     }
 
     detached() {
+        this._selectionDoneSubscription.dispose();
         this._drawSubscription.dispose();
         this._wormSubscription.dispose();
         this._lineColorSubscription.dispose();
@@ -48,16 +59,23 @@ export class ToolsCustomElement {
         this.setGrid();
     }
 
-    draw() {
-        this.isDrawing = true;
-        this.settings.draw.mode = 'draw';
-        this._settingsService.saveSettings(this.settings);
-        this._eventAggregator.publish('restart');
+    _updateMode() {
+        const isActive = mode => mode.name === this.settings.draw.mode;
+        this.activeMode = this._modes.find(isActive);
+        this.otherModes = this._modes.filter(mode => !isActive(mode));
+        this.isDrawing = this.activeMode.name !== 'worm';
     }
 
-    worm() {
-        this.isDrawing = false;
-        this.settings.draw.mode = 'worm';
+    // where to go after selecting
+    _getLastDrawMode() {
+        return this.settings.draw.lastDrawMode || 'draw';
+    }
+
+    setMode(name) {
+        if (['draw', 'pen'].includes(this.settings.draw.mode)) this.settings.draw.lastDrawMode = this.settings.draw.mode;
+        this.settings.draw.mode = name;
+        this.settings.visibility.mode = false;
+        this._updateMode();
         this._settingsService.saveSettings(this.settings);
         this._eventAggregator.publish('restart');
     }
@@ -66,7 +84,7 @@ export class ToolsCustomElement {
         this._eventAggregator.publish('resetSettings');
         setTimeout(_ => {
             this.settings = this._settingsService.getSettings();
-            this.isDrawing = this.settings?.draw.mode === 'draw';
+            this._updateMode();
             setTimeout(_ => {
                 this._eventAggregator.publish('restart');
             });

@@ -73,6 +73,11 @@ tools {
         transform: rotate(90deg);
     }
 
+    // the arrow points to the left, like a cursor
+    &.tools__button--select {
+        transform: scaleX(-1);
+    }
+
     &.tools__button--active {
         color: #00a000;
 
@@ -92,6 +97,22 @@ tools {
 .tools__button--toggleTools {
     color     : var(--white);
     text-align: center;
+}
+
+// the other modes, left of the active one; the background covers icons in other columns
+.tools__item--modes {
+    position: relative;
+}
+
+.modes {
+    position: absolute;
+    right   : 100%;
+    display : flex;
+    z-index : 1;
+
+    .tools__button {
+        background-color: var(--black);
+    }
 }
 
 // left of all columns, or on top of them if there is no room
