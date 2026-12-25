@@ -1,17 +1,17 @@
 import { inject } from 'aurelia-framework';
 import { AbstractDrawService } from 'services/abstract-draw-service'
+import { ShapeService } from 'services/shape-service';
 import { EventAggregator } from 'aurelia-event-aggregator';
-@inject(EventAggregator)
+@inject(EventAggregator, ShapeService)
 export class PenService extends AbstractDrawService {
     _penTool;
     _penSettings = {};
-    _shapes = []; // { paths: one per copy, grid, center }; each shape keeps the grid it was drawn with
     _current; // { shape, copy }; copy is the index of the path under the cursor
     _previews = [];
     _dragPart; // which handles to set while dragging: 'both', 'out' or 'close'
 
-    constructor(eventAggregator) {
-        super(eventAggregator);
+    constructor(eventAggregator, shapeService) {
+        super(eventAggregator, shapeService);
         this._eraseSubscription = this._eventAggregator.subscribe('erase', _ => this._isActive() && this._erase());
         this._undoSubscription = this._eventAggregator.subscribe('undo', _ => this._isActive() && this._undo());
     }
@@ -28,11 +28,14 @@ export class PenService extends AbstractDrawService {
     pen(penSettings) {
         this.finish();
         this._penSettings = penSettings;
-        // other modes may have erased the canvas
-        this._shapes = this._shapes.filter(shape => shape.paths[0].isInserted());
-        paper.project.deselectAll();
 
         this._penTool = this._penTool || new paper.Tool();
+        // the pen is interrupted while cmd / ctrl is held to select
+        this._penTool.onActivate = _ => this._resume();
+        this._penTool.onDeactivate = _ => {
+            this._clearPreviews();
+            this._highlight();
+        };
         this._penTool.activate();
         this._penTool.onMouseDown = event => this._mouseDown(event);
         this._penTool.onMouseDrag = event => this._mouseDrag(event);
@@ -46,6 +49,12 @@ export class PenService extends AbstractDrawService {
         };
     }
 
+    _resume() {
+        if (!this._current) return;
+        if (this._shapeService.includes(this._current.shape)) this._highlight(this._currentPath(), true);
+        else this._current = undefined;
+    }
+
     // stop adding points to the current shape
     finish() {
         this._clearPreviews();
@@ -53,7 +62,7 @@ export class PenService extends AbstractDrawService {
         if (!this._current) return;
         const shape = this._current.shape;
         this._current = undefined;
-        if (shape.paths[0].segments.length < 2) this._removeShape(shape);
+        if (shape.paths[0].segments.length < 2) this._shapeService.remove(shape);
     }
 
     _mouseDown(event) {
@@ -67,6 +76,7 @@ export class PenService extends AbstractDrawService {
         if (!this._current) {
             const end = this._findEnd(event.point, tolerance);
             if (end) {
+                this._shapeService.recordChange([end.shape]);
                 // new points are always added after the last one
                 if (end.isFirst) end.shape.paths.forEach(path => path.reverse());
                 this._current = { shape: end.shape, copy: end.copy };
@@ -101,10 +111,10 @@ export class PenService extends AbstractDrawService {
         if (!this._dragged && handle.length < (this._isTouch(event) ? 10 : 4)) return;
         this._dragged = true;
 
-        const baseHandle = handle.rotate(-this._getRotation(shape.grid[copy]));
+        const rotatedHandles = this._shapeService.getVectors({ shape, copy }, handle);
         shape.paths.forEach((path, index) => {
             const segment = getSegment(path);
-            const rotatedHandle = baseHandle.rotate(this._getRotation(shape.grid[index]));
+            const rotatedHandle = rotatedHandles[index];
             if (!closing) segment.handleOut = rotatedHandle;
             if (this._dragPart !== 'out') segment.handleIn = rotatedHandle.multiply(-1);
         });
@@ -130,10 +140,6 @@ export class PenService extends AbstractDrawService {
         return event.event.type.startsWith('touch');
     }
 
-    _getRotation(offset) {
-        return offset.rotation || 0;
-    }
-
     _currentPath() {
         return this._current.shape.paths[this._current.copy];
     }
@@ -151,13 +157,15 @@ export class PenService extends AbstractDrawService {
     _startShape(point) {
         this._updateGridAfterResize();
         const shape = {
+            type: 'pen',
             paths: this._flatGrid.map(_ => this._makePath()),
             grid: this._flatGrid,
             center: this._gridCenter
         };
         // the copy that is neither moved nor rotated
         const copy = shape.grid.findIndex(offset => this._toGridPoint(point, offset, shape.center).isClose(point, .01));
-        this._shapes.push(shape);
+        this._shapeService.add(shape);
+        this._shapeService.recordNew(shape);
         this._current = { shape, copy: Math.max(copy, 0) };
     }
 
@@ -173,11 +181,11 @@ export class PenService extends AbstractDrawService {
         this._dragPart = 'both';
     }
 
-    // nearest end point of all open paths
+    // nearest end point of all open pen paths
     _findEnd(point, tolerance) {
         let nearest;
-        this._shapes.forEach(shape => shape.paths.forEach((path, copy) => {
-            if (path.closed) return;
+        this._shapeService.shapes.forEach(shape => shape.paths.forEach((path, copy) => {
+            if (shape.type !== 'pen' || path.closed) return;
             [path.firstSegment, path.lastSegment].forEach((segment, index) => {
                 const distance = segment.point.getDistance(point);
                 if (distance <= tolerance && (!nearest || distance < nearest.distance)) {
@@ -218,18 +226,12 @@ export class PenService extends AbstractDrawService {
         else path.selected = true;
     }
 
-    _removeShape(shape) {
-        shape.paths.forEach(path => path.remove());
-        this._shapes = this._shapes.filter(other => other !== shape);
-    }
-
-    // removes the last point while drawing, otherwise the last shape
+    // removes the last point while drawing, otherwise undoes the last change
     _undo() {
         this._clearPreviews();
         if (!this._current) {
             this._highlight();
-            const lastShape = this._shapes[this._shapes.length - 1];
-            if (lastShape) this._removeShape(lastShape);
+            this._shapeService.undo();
             return;
         }
         this._current.shape.paths.forEach(path => path.lastSegment.remove());
@@ -240,6 +242,5 @@ export class PenService extends AbstractDrawService {
     _erase() {
         this.finish();
         super._erase();
-        this._shapes = [];
     }
 }

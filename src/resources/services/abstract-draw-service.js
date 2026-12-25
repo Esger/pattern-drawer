@@ -1,17 +1,19 @@
 import { inject } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
-@inject(EventAggregator)
+import { ShapeService } from 'services/shape-service';
+@inject(EventAggregator, ShapeService)
 export class AbstractDrawService {
     _paths = [];
     _grid = [];
 
-    constructor(eventAggregator) {
+    constructor(eventAggregator, shapeService) {
         this._eventAggregator = eventAggregator;
+        this._shapeService = shapeService;
         this._isMobile = sessionStorage.getItem('isMobile') == 'true';
     }
 
     _erase() {
-        paper.project.activeLayer.removeChildren();
+        this._shapeService.clear();
         this._paths = [];
     }
 
