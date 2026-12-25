@@ -19,6 +19,23 @@ export class AbstractDrawService {
         return deg * (Math.PI / 180);
     }
 
+    _center() {
+        return new paper.Point(paper.view.size.width, paper.view.size.height).divide(2);
+    }
+
+    // rotate point around the center of the canvas and move it to its place in the grid
+    _toGridPoint(point, offset, center = this._center()) {
+        const rotated = point.subtract(center).rotate(offset.rotation || 0);
+        // same origin as the worms: offset + distance is the center of this copy
+        return rotated.add(offset).add(offset.distance || 0);
+    }
+
+    // the reverse of _toGridPoint
+    _fromGridPoint(point, offset, center = this._center()) {
+        const moved = point.subtract(offset).subtract(offset.distance || 0);
+        return moved.rotate(-(offset.rotation || 0)).add(center);
+    }
+
     setGrid(settings) {
         const rotation = parseInt(settings.rotation, 10);
         // two extra repetitions for 0 and max

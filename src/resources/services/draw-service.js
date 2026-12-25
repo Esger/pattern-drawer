@@ -11,15 +11,20 @@ export class DrawService extends AbstractDrawService {
     constructor(eventAggregator) {
         super(eventAggregator);
         this._eraseSubscription = this._eventAggregator.subscribe('erase', _ => {
+            if (!this._isActive()) return;
             this._erase();
             this.setGrid(this._drawSettings);
             this.draw(this._drawSettings);
         });
-        this._undoSubscribe = this._eventAggregator.subscribe('undo', _ => this._undo());
+        this._undoSubscribe = this._eventAggregator.subscribe('undo', _ => this._isActive() && this._undo());
     }
 
     detached() {
         this._eraseSubscription.dispose();
+    }
+
+    _isActive() {
+        return !!this._drawTool && paper.tool === this._drawTool;
     }
 
     draw(drawSettings) {
@@ -84,14 +89,6 @@ export class DrawService extends AbstractDrawService {
                 currentPath.simplify();
             })
         }
-    }
-
-    // rotate point around the center of the canvas and move it to its place in the grid
-    _toGridPoint(point, offset) {
-        const center = new paper.Point(paper.view.size.width, paper.view.size.height).divide(2);
-        const rotated = point.subtract(center).rotate(offset.rotation || 0);
-        // same origin as the worms: offset + distance is the center of this copy
-        return rotated.add(offset).add(offset.distance || 0);
     }
 
     setGrid(settings) {

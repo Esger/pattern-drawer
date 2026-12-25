@@ -94,6 +94,22 @@ tools {
     text-align: center;
 }
 
+// the other modes, left of the active one; the background covers icons in other columns
+.tools__item--modes {
+    position: relative;
+}
+
+.modes {
+    position: absolute;
+    right   : 100%;
+    display : flex;
+    z-index : 1;
+
+    .tools__button {
+        background-color: var(--black);
+    }
+}
+
 // left of all columns, or on top of them if there is no room
 .submenu {
     position  : absolute;

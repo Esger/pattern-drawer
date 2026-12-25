@@ -6,15 +6,18 @@
             click.delegate="toggleVisibility('tools')">menu</button>
 
     <div class="tools ${settings.visibility.tools ? '' : 'hidden'}">
-        <div class="tools__item">
+        <div class="tools__item tools__item--modes">
+            <div class="modes ${settings.visibility.mode ? '' : 'hidden'}">
+                <button repeat.for="mode of otherModes"
+                        type="button"
+                        class="tools__button material-icons md-36"
+                        title="${mode.title}"
+                        click.delegate="setMode(mode.name)">${mode.icon}</button>
+            </div>
             <button type="button"
-                    class="tools__button material-icons md-36 ${isDrawing ? '' : 'tools__button--hidden'}"
-                    title="Worm"
-                    click.delegate="isDrawing && worm()">all_inclusive</button>
-            <button type="button"
-                    class="tools__button material-icons md-36 ${!isDrawing ? '' : 'tools__button--hidden'}"
-                    title="Draw"
-                    click.delegate="!isDrawing && draw()">draw</button>
+                    class="tools__button material-icons md-36"
+                    title="${activeMode.title}"
+                    click.delegate="toggleVisibility('mode')">${activeMode.icon}</button>
         </div>
         <div class="tools__item">
             <div class="submenu ${settings.visibility.rotation ? '' : 'hidden'}">
